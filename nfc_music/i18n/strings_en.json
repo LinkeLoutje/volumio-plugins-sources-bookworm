@@ -68,5 +68,11 @@
   "ERR_CONTROLS_UNAVAILABLE": "Controls not available",
   "ERR_UNKNOWN_COMMAND": "Unknown control command: {command}",
   "ACTION_UNSUPPORTED": "Not supported: {type}",
-  "TOAST_UNSUPPORTED_ACTION": "This action cannot be saved here ({type}). The tag was not changed."
+  "TOAST_UNSUPPORTED_ACTION": "This action cannot be saved here ({type}). The tag was not changed.",
+  "ACTION_LOCAL_PLAYLIST": "Local: playlist",
+  "FIELD_PLAYLIST": "Playlist",
+  "PLAYLIST_NONE": "No playlists on this device",
+  "PLAYLIST_MISSING": "{name} (not found on this device)",
+  "ERR_PLAYLIST_NO_NAME": "No playlist chosen",
+  "ERR_PLAYLIST_NOT_FOUND": "Playlist not found on this device: {name}"
 }

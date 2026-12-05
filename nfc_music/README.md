@@ -24,6 +24,7 @@ Supported actions:
 |---|---|
 | Local album | artist, album |
 | Local track | artist, title (album optional) |
+| Local playlist | a Volumio playlist on this device (*Playlists* in the Volumio menu) |
 | Control: play / pause | – |
 | Control: next track | – |
 | Control: restart track / previous track | – (scan again within 3 s for the previous track) |
@@ -31,6 +32,9 @@ Supported actions:
 | Control: set volume | volume 0–100 (default 20) |
 
 Matching ignores case, accents and punctuation.
+
+A playlist tag refers to the playlist by name. Playlists are stored per device, so when you use the
+same tags on more than one Volumio, create the playlist with the same name on each device.
 
 ## Where data is stored
 Tags are stored in `/data/configuration/system_hardware/nfc_music/tags.json`

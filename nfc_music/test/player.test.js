@@ -67,3 +67,32 @@ test('album: artiest beslist bij dezelfde albumtitel', async () => {
     assert.equal(calls[1][2].uri, 'queen');
     assert.equal(calls[1][2].type, 'folder');
 });
+
+// --- afspeellijsten: via Volumio's eigen playlistManager ---
+function playlistPlayer(playlists) {
+    const played = [];
+    const commandRouter = {
+        playListManager: {
+            listPlaylist: async () => Object.keys(playlists),
+            getPlaylistContent: async name => playlists[name] || []
+        },
+        playPlaylist: async name => { played.push(name); }
+    };
+    return { player: new Player({ logger, commandRouter }), played };
+}
+
+test('afspeellijst: start via Volumio (playPlaylist), geen REST-omweg', async () => {
+    const { player: p, played } = playlistPlayer({ Zomer: [{ uri: 'a' }, { uri: 'b' }] });
+    await p.playPlaylist({ name: 'Zomer' });
+    assert.deepEqual(played, ['Zomer']);
+    assert.equal(calls.length, 0);
+});
+
+test('afspeellijst bestaat niet of is leeg: fout, er wordt niets gestart', async () => {
+    const { player: p, played } = playlistPlayer({ Leeg: [] });
+    await assert.rejects(p.playPlaylist({ name: 'Weg' }), /not found/);
+    await assert.rejects(p.playPlaylist({ name: '../../etc/passwd' }), /not found/);
+    await assert.rejects(p.playPlaylist({ name: 'Leeg' }), /empty/);
+    await assert.rejects(p.playPlaylist({ name: ' ' }), /No playlist/);
+    assert.deepEqual(played, []);
+});

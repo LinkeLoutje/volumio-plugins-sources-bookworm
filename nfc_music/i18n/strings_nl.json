@@ -68,5 +68,11 @@
   "ERR_CONTROLS_UNAVAILABLE": "Bediening niet beschikbaar",
   "ERR_UNKNOWN_COMMAND": "Onbekend bedieningscommando: {command}",
   "ACTION_UNSUPPORTED": "Niet ondersteund: {type}",
-  "TOAST_UNSUPPORTED_ACTION": "Deze actie kan hier niet worden opgeslagen ({type}). De tag is niet gewijzigd."
+  "TOAST_UNSUPPORTED_ACTION": "Deze actie kan hier niet worden opgeslagen ({type}). De tag is niet gewijzigd.",
+  "ACTION_LOCAL_PLAYLIST": "Lokaal: afspeellijst",
+  "FIELD_PLAYLIST": "Afspeellijst",
+  "PLAYLIST_NONE": "Geen afspeellijsten op dit apparaat",
+  "PLAYLIST_MISSING": "{name} (niet gevonden op dit apparaat)",
+  "ERR_PLAYLIST_NO_NAME": "Geen afspeellijst gekozen",
+  "ERR_PLAYLIST_NOT_FOUND": "Afspeellijst niet gevonden op dit apparaat: {name}"
 }

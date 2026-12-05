@@ -545,12 +545,13 @@ NfcMusic.prototype.buildEditTagSection = function (section) {
 
     var actionTypeOptions = [
         { value: 'local_track', label: self.t('ACTION_LOCAL_TRACK') },
-        { value: 'local_album', label: self.t('ACTION_LOCAL_ALBUM') }
+        { value: 'local_album', label: self.t('ACTION_LOCAL_ALBUM') },
+        { value: 'local_playlist', label: self.t('ACTION_LOCAL_PLAYLIST') }
     ].concat(Controls.COMMANDS.map(function (command) {
         return { value: 'control_' + command, label: self.t('ACTION_CONTROL_' + command.toUpperCase()) };
     }));
 
-    // Een actie die dit formulier niet kent (bijv. een oude playlist- of Spotify-tag) tonen als
+    // Een actie die dit formulier niet kent (bijv. een oude Spotify-tag) tonen als
     // "niet ondersteund" in plaats van terug te vallen op een andere actie.
     // Opslaan weigert dan (buildActionFromForm geeft null) en de tag blijft ongewijzigd.
     if (firstAction && !actionTypeOptions.some(function (o) { return o.value === actionKey; })) {
@@ -633,6 +634,26 @@ NfcMusic.prototype.buildEditTagSection = function (section) {
         label: self.t('FIELD_ALBUM_NAME'),
         value: actionKey === 'local_album' ? (actionData.album || '') : '',
         visibleIf: { field: 'actionType', value: 'local_album' }
+    });
+
+    // --- Lokaal: afspeellijst (keuze uit de afspeellijsten op dit apparaat) ---
+    var playlistName = actionKey === 'local_playlist' ? String(actionData.name || '') : '';
+    var playlistOptions = self.listPlaylists().map(function (name) {
+        return { value: name, label: name };
+    });
+    if (playlistName && !playlistOptions.some(function (o) { return o.value === playlistName; })) {
+        playlistOptions.unshift({ value: playlistName, label: self.t('PLAYLIST_MISSING', { name: playlistName }) });
+    }
+    if (playlistOptions.length === 0) {
+        playlistOptions.push({ value: '', label: self.t('PLAYLIST_NONE') });
+    }
+    section.content.push({
+        id: 'playlist_naam',
+        element: 'select',
+        label: self.t('FIELD_PLAYLIST'),
+        value: playlistOptions.find(function (o) { return o.value === playlistName; }) || playlistOptions[0],
+        options: playlistOptions,
+        visibleIf: { field: 'actionType', value: 'local_playlist' }
     });
 
     // --- Bediening ---
@@ -851,8 +872,38 @@ NfcMusic.prototype.buildActionFromForm = function (actionType, data) {
                 }
             };
 
+        case 'local_playlist':
+            var playlist = (data.playlist_naam && typeof data.playlist_naam === 'object')
+                ? data.playlist_naam.value : data.playlist_naam;
+            playlist = String(playlist || '').trim();
+            if (!playlist) {
+                throw new PluginError('PLAYLIST_NO_NAME');
+            }
+            return {
+                action: 'play',
+                type: 'playlist',
+                source: 'local',
+                data: { name: playlist }
+            };
+
         default:
             return null;
+    }
+};
+
+/*
+ * Namen van de afspeellijsten op dit apparaat (/data/playlist), gesorteerd.
+ * Synchroon: het is een kleine map en wordt alleen gelezen als de pagina opent.
+ */
+NfcMusic.prototype.listPlaylists = function () {
+    try {
+        var manager = this.commandRouter.playListManager;
+        var names = (manager && manager.retrievePlaylists()) || [];
+        return names.filter(function (n) { return typeof n === 'string' && n.charAt(0) !== '.'; })
+            .sort(function (a, b) { return a.localeCompare(b); });
+    } catch (error) {
+        this.logger.warn('NFC Music: could not list playlists: ' + error.message);
+        return [];
     }
 };
 

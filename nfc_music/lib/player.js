@@ -91,44 +91,38 @@ class Player {
     }
 
     // -----------------------------
-    // PLAYLIST (fix v3: browse + replaceAndPlay, i.p.v. het kapotte
-    // interne playlistManager-mechanisme achter cmd=playplaylist)
+    // PLAYLIST: Volumio's own route, the same as the play button on a playlist
+    // in the web UI (reads /data/playlist/<name>, replaces the queue, plays).
     // -----------------------------
     async playPlaylist(data) {
 
-        this.logger.info(
-            `NFC Music: loading playlist: ${data.name}`
-        );
+        const name = String((data && data.name) || '').trim();
+        const manager = this.commandRouter && this.commandRouter.playListManager;
 
-        const browseResponse = await api.get('/browse', {
-            params: { uri: `playlists/${data.name}` }
-        });
-
-        const lists = browseResponse.data && browseResponse.data.navigation
-            ? browseResponse.data.navigation.lists
-            : [];
-
-        const items = (lists && lists.length > 0) ? (lists[0].items || []) : [];
-
-        if (items.length === 0) {
-            throw new PluginError('PLAYLIST_EMPTY', { name: data.name });
+        if (!name) {
+            throw new PluginError('PLAYLIST_NO_NAME');
+        }
+        if (!manager) {
+            throw new PluginError('CONTROLS_UNAVAILABLE');
         }
 
-        this.logger.info(
-            `NFC Music: ${items.length} track(s) in playlist '${data.name}', starting`
-        );
+        // Only names that exist in the playlist folder: a name from tags.json is never
+        // used as a path (no '../'), and a missing playlist does not stop the music.
+        const names = (await manager.listPlaylist()) || [];
+        if (!names.includes(name)) {
+            throw new PluginError('PLAYLIST_NOT_FOUND', { name });
+        }
+        const content = (await manager.getPlaylistContent(name)) || [];
+        if (content.length === 0) {
+            throw new PluginError('PLAYLIST_EMPTY', { name });
+        }
 
-        const response = await api.post('/replaceAndPlay', {
-            item: items[0],
-            list: items,
-            index: 0
-        });
-
-        this.logger.info(
-            `NFC Music: playlist started: HTTP ${response.status}`
-        );
-
-        return response.status === 200;
+        this.logger.info(`NFC Music: starting playlist '${name}' (${content.length} track(s))`);
+        const result = await this.commandRouter.playPlaylist(name);
+        if (result && result.success === false) {
+            throw new PluginError('PLAYLIST_NOT_FOUND', { name });
+        }
+        return true;
     }
 }
 
