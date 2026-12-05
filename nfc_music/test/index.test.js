@@ -23,7 +23,8 @@ function makePlugin(lang) {
         coreCommand: {
             sharedVars: { get: () => lang || 'nl' },
             pushToastMessage: (type, title, msg) => log.push(`toast ${type}: ${msg}`),
-            pluginManager: { getConfigurationFile: () => '/tmp/nfc-test/config.json' }
+            pluginManager: { getConfigurationFile: () => '/tmp/nfc-test/config.json' },
+            playListManager: { retrievePlaylists: () => ['Zomer', 'Kinderliedjes', '.verborgen'] }
         },
         logger: { info() {}, warn() {}, error: m => log.push('error') }
     });
@@ -115,22 +116,48 @@ function editForm(plugin, uid) {
     return { section, select, values: select.options.map(o => o.value) };
 }
 
-test('nieuwe tag: geen playlist-optie (verborgen tot het werkt)', () => {
+test('afspeellijst: keuzelijst met de afspeellijsten van dit apparaat, gesorteerd', () => {
     const { plugin } = makePlugin();
     plugin.tags = { NEW: { name: 'nieuw', actions: [] } };
-    assert.ok(!editForm(plugin, 'NEW').values.includes('local_playlist'));
+    const { values, section } = editForm(plugin, 'NEW');
+    assert.ok(values.includes('local_playlist'));
+    const field = section.content.find(c => c.id === 'playlist_naam');
+    assert.deepEqual(field.options.map(o => o.value), ['Kinderliedjes', 'Zomer']);
 });
 
-test('bestaande playlist-tag: niet ondersteund, opslaan laat de tag ongewijzigd (playlist werkt nog niet)', async () => {
+test('afspeellijst-tag: formulier -> opslaan -> formulier geeft dezelfde tag', async () => {
     const { plugin } = makePlugin();
-    plugin.saveTags = () => { throw new Error('mag niet opslaan'); };
-    const original = { name: 'Kinderliedjes', actions: [{ action: 'play', type: 'playlist', source: 'local', data: { name: 'Kinderliedjes' } }] };
-    plugin.tags = { P: JSON.parse(JSON.stringify(original)) };
-    const { select } = editForm(plugin, 'P');
-    assert.equal(select.value.label, 'Niet ondersteund: local_playlist');
+    plugin.saveTags = () => {};
+    plugin.tags = { P: { name: 'nieuw', actions: [] } };
+    plugin.activeEditTag = 'P';
+    await plugin.saveTag({ name: 'Kinderliedjes', actionType: { value: 'local_playlist' }, playlist_naam: { value: 'Kinderliedjes', label: 'Kinderliedjes' } });
+    assert.deepEqual(plugin.tags.P.actions[0], { action: 'play', type: 'playlist', source: 'local', data: { name: 'Kinderliedjes' } });
 
-    await plugin.saveTag({ name: 'Kinderliedjes', actionType: { value: 'local_playlist' } });
+    const { select, section } = editForm(plugin, 'P');
+    assert.equal(select.value.value, 'local_playlist');
+    assert.equal(section.content.find(c => c.id === 'playlist_naam').value.value, 'Kinderliedjes');
+});
+
+test('afspeellijst die hier niet bestaat: blijft gekozen, met melding in de keuzelijst', () => {
+    const { plugin } = makePlugin();
+    plugin.tags = { P: { name: 'Oud', actions: [{ action: 'play', type: 'playlist', source: 'local', data: { name: 'Weg' } }] } };
+    const field = editForm(plugin, 'P').section.content.find(c => c.id === 'playlist_naam');
+    assert.equal(field.value.value, 'Weg');
+    assert.equal(field.value.label, 'Weg (niet gevonden op dit apparaat)');
+});
+
+test('afspeellijst zonder keuze: niet opgeslagen, tag ongewijzigd', async () => {
+    const { plugin, log } = makePlugin();
+    plugin.commandRouter.playListManager.retrievePlaylists = () => [];
+    plugin.saveTags = () => { throw new Error('mag niet opslaan'); };
+    const original = { name: 'x', actions: [] };
+    plugin.tags = { P: JSON.parse(JSON.stringify(original)) };
+    const field = editForm(plugin, 'P').section.content.find(c => c.id === 'playlist_naam');
+    assert.equal(field.value.label, 'Geen afspeellijsten op dit apparaat');
+
+    await plugin.saveTag({ name: 'x', actionType: { value: 'local_playlist' }, playlist_naam: { value: '', label: '' } });
     assert.deepEqual(plugin.tags.P, original);
+    assert.ok(log.some(l => l.includes('Geen afspeellijst gekozen')));
 });
 
 test('onbekende actie (oude Spotify-tag): getoond als niet ondersteund, opslaan laat de tag ongewijzigd (review)', async () => {

@@ -1,11 +1,14 @@
 # Changelog
 
 ## [Unreleased]
+### Added
+- A tag can start a Volumio playlist. The settings page lists the playlists on this device; playback
+  uses Volumio's own playlist function, so it behaves like the play button on a playlist.
+
 ### Changed
 - The settings page, notifications and error messages are now translated: English by default, Dutch
   included. Log messages are in English.
-- Local playlists are no longer offered in the settings page: they do not work yet.
-- Editing a tag with an action the settings page does not support (e.g. an old playlist or Spotify
+- Editing a tag with an action the settings page does not support (e.g. an old Spotify
   tag) no longer silently turns it into an album tag; saving is refused and the tag stays unchanged.
 
 ### Fixed
