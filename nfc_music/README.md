@@ -8,10 +8,15 @@ Volumio 4 (Bookworm) plugin that plays music when you hold an NFC tag against a 
 
 ## Installation
 Install from the Volumio plugin store (category *System Hardware*).
-`install.sh` installs `pcscd` and `libccid` (only when missing), enables `pcscd.socket` and blacklists
-the kernel `pn533` NFC drivers, which otherwise claim the ACR122U. Unplug and replug the reader after
-installing. `uninstall.sh` undoes exactly these changes, using the state recorded in
-`/data/configuration/system_hardware/nfc_music/install-state`.
+`install.sh` installs `pcscd`, `libccid` and `libacsccid1` (only when missing), enables `pcscd.socket`
+and blacklists the kernel `pn533` NFC drivers, which otherwise claim the ACR122U.
+`libacsccid1` is ACS's own driver: with only the generic `libccid` the ACR122U stops responding when
+nothing talks to it in the first seconds after power-up, so it would need replugging after every reboot.
+It is only used for ACS readers; other readers keep using `libccid`.
+`uninstall.sh` undoes exactly these changes, using the state recorded in `/var/lib/nfc_music/install-state`.
+
+If the log shows `reader found: ACS ACR122U PICC Interface`, the reader runs on the generic driver;
+check that `libacsccid1` is installed (`dpkg -s libacsccid1`) and restart `pcscd`.
 
 ## Usage
 1. Open *Settings → Plugins → NFC Music*.
