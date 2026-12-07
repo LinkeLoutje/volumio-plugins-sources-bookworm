@@ -1,6 +1,6 @@
 {
 	"name": "nfc_music",
-	"version": "2.0.0",
+	"version": "2.1.0",
 	"description": "Play music on Volumio by scanning NFC tags with a PC/SC reader (e.g. ACR122U).",
 	"main": "index.js",
 	"scripts": {
@@ -19,8 +19,8 @@
 		"os": [
 			"bookworm"
 		],
-		"details": "Link NFC tags to albums, tracks or playlists from your music library. Hold a tag against the reader and Volumio starts playing. Tags are configured on the plugin settings page: scan a tag, give it a name and choose what it should play. Supports PC/SC readers such as the ACR122U; the required pcscd service is installed automatically.",
-		"changelog": "Tags are now stored in /data/configuration and survive plugin updates; install.sh installs pcscd."
+		"details": "Link NFC tags to albums or tracks from your music library, or use them as remote controls (play/pause, next, previous, volume). Hold a tag against the reader and Volumio starts playing. Tags are configured on the plugin settings page: scan a tag, give it a name and choose what it should play. Supports PC/SC readers such as the ACR122U; the required pcscd service is installed automatically.",
+		"changelog": "First store version: control tags, English and Dutch, tags survive updates, ACR122U keeps working after a reboot (ACS driver). Playlists and Spotify are not supported yet."
 	},
 	"engines": {
 		"node": ">=20.5.1 <21",

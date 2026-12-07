@@ -89,47 +89,6 @@ class Player {
         const response = await api.get('/search', { params: { query } });
         return (response.data && response.data.navigation && response.data.navigation.lists) || [];
     }
-
-    // -----------------------------
-    // PLAYLIST (fix v3: browse + replaceAndPlay, i.p.v. het kapotte
-    // interne playlistManager-mechanisme achter cmd=playplaylist)
-    // -----------------------------
-    async playPlaylist(data) {
-
-        this.logger.info(
-            `NFC Music: loading playlist: ${data.name}`
-        );
-
-        const browseResponse = await api.get('/browse', {
-            params: { uri: `playlists/${data.name}` }
-        });
-
-        const lists = browseResponse.data && browseResponse.data.navigation
-            ? browseResponse.data.navigation.lists
-            : [];
-
-        const items = (lists && lists.length > 0) ? (lists[0].items || []) : [];
-
-        if (items.length === 0) {
-            throw new PluginError('PLAYLIST_EMPTY', { name: data.name });
-        }
-
-        this.logger.info(
-            `NFC Music: ${items.length} track(s) in playlist '${data.name}', starting`
-        );
-
-        const response = await api.post('/replaceAndPlay', {
-            item: items[0],
-            list: items,
-            index: 0
-        });
-
-        this.logger.info(
-            `NFC Music: playlist started: HTTP ${response.status}`
-        );
-
-        return response.status === 200;
-    }
 }
 
 module.exports = Player;

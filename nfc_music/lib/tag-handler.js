@@ -4,7 +4,7 @@ const { PluginError } = require('./errors');
 
 /*
  * Voert één actie uit een tag uit.
- * - 'play'    -> player (album, nummer, playlist; alleen lokale bibliotheek)
+ * - 'play'    -> player (album, nummer; alleen lokale bibliotheek)
  * - 'control' -> controls (play/pauze, volgende, vorige, volume)
  */
 async function handleTagAction(action, player, logger, controls) {
@@ -45,9 +45,6 @@ async function handlePlay(action, player, logger) {
 
             case 'album':
                 return await player.playAlbum(data);
-
-            case 'playlist':
-                return await player.playPlaylist(data);
 
             default:
                 throw new PluginError('UNKNOWN_TYPE', { type });
