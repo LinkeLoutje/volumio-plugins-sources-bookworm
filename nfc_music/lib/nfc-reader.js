@@ -119,6 +119,11 @@ class NfcReader {
         this.retryDelay = RETRY_MIN_MS;
         this._clearWarnTimer();
         this.logger.info(`NFC: reader found: ${reader.name}`);
+        if (/ACR122U PICC Interface/i.test(reader.name)) {
+            // Naam van de generieke libccid; met libacsccid1 heet hij "ACS ACR122U".
+            this.logger.warn('NFC: the ACR122U uses the generic CCID driver and may stop ' +
+                'responding after a reboot. Check that libacsccid1 is installed.');
+        }
 
         reader.on('error', err => {
             this.logger.error(`NFC reader error: ${err.message}`);

@@ -160,3 +160,18 @@ test('stop() ruimt timers op: geen pogingen meer na onStop', (t) => {
     for (let i = 0; i < 300; i++) t.mock.timers.tick(1000);
     assert.equal(connections.length, 1);
 });
+
+test('ACR122U via generieke libccid: één waarschuwing; via libacsccid1 niet', () => {
+    const { nfc, log } = make();
+    nfc.start();
+    const generic = fakeReader([]);
+    generic.name = 'ACS ACR122U PICC Interface 00 00';
+    connections[0].emit('reader', generic);
+    assert.equal(log.filter(m => /generic CCID driver/.test(m)).length, 1);
+
+    const acs = fakeReader([]);
+    acs.name = 'ACS ACR122U 00 00';
+    connections[0].emit('reader', acs);
+    assert.equal(log.filter(m => /generic CCID driver/.test(m)).length, 1);
+    nfc.stop();
+});
