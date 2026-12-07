@@ -88,15 +88,48 @@ test('lezer vraagt andere lengte (6C 07): opnieuw met Le=07, dan UID', () => {
     nfc.stop();
 });
 
-test('foutantwoord of lege UID: geen scan, wel een duidelijke fout in de log', () => {
+test('foutantwoord of lege UID: geen scan, wel een duidelijke fout in de log', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     const { nfc, tags, log } = make();
     nfc.start();
-    const reader = fakeReader(['6300', '9000']);
+    const reader = fakeReader(['6300', '6300', '6300', '9000']);
     connections[0].emit('reader', reader);
-    reader.tagOn(); reader.tagOff(); reader.tagOn();
+    reader.tagOn();
+    t.mock.timers.tick(150); t.mock.timers.tick(150);
+    reader.tagOff(); reader.tagOn();
+    assert.equal(reader.sent.length, 4, '63 00: twee keer opnieuw, lege UID niet');
     assert.deepEqual(tags, []);
     assert.equal(log.filter(l => l.startsWith('ERROR NFC: reading UID failed')).length, 2);
     nfc.stop();
+});
+
+test('63 00 bij de eerste poging: na 150 ms opnieuw, dan UID', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { nfc, tags, log } = make();
+    nfc.start();
+    const reader = fakeReader(['6300', '5392CA431400019000']);
+    connections[0].emit('reader', reader);
+    reader.tagOn();
+    assert.deepEqual(tags, []);
+    t.mock.timers.tick(150);
+    assert.deepEqual(reader.sent, ['ffca000000', 'ffca000000']);
+    assert.deepEqual(tags, ['5392CA43140001']);
+    assert.equal(log.filter(l => l === 'NFC: reading UID failed (63 00), retry 1 of 2').length, 1);
+    assert.equal(log.filter(l => l.startsWith('ERROR')).length, 0);
+    nfc.stop();
+});
+
+test('stop() tijdens wachten op een nieuwe poging: geen transmit en geen scan meer', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { nfc, tags } = make();
+    nfc.start();
+    const reader = fakeReader(['6300', '5392CA431400019000']);
+    connections[0].emit('reader', reader);
+    reader.tagOn();
+    nfc.stop();
+    t.mock.timers.tick(150);
+    assert.equal(reader.sent.length, 1);
+    assert.deepEqual(tags, []);
 });
 
 test('na stop() komen scans van de oude lezer nergens meer aan (dubbele instantie)', () => {

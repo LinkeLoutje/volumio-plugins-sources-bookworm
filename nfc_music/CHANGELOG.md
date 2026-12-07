@@ -18,6 +18,8 @@
   Readers and listeners are now cleaned up on stop, and a stopped plugin ignores scans.
 - The response to the UID command is now checked: status bytes must be `90 00`, an empty UID is rejected,
   and a "wrong length" answer (`6C xx`) is retried with the requested length.
+- The first scan(s) after booting the Pi could fail with `63 00`; the UID is now read again after
+  150 ms (at most twice) before the scan is reported as failed.
 - The plugin reconnects to PC/SC only after a real PC/SC error; without a reader it logs one warning and
   keeps the connection open, so a reader that is plugged in later is detected immediately.
 - Removed a leftover debug log line.

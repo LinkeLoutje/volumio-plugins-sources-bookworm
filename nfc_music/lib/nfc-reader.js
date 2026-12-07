@@ -15,6 +15,10 @@ const pcsclite = require('pcsclite');
 const READER_WARN_MS = 10000;
 const RETRY_MIN_MS = 5000;
 const RETRY_MAX_MS = 60000;
+// "63 00" (operation failed): gezien bij de eerste scan(s) na het opstarten van de Pi
+// met de ACS-driver; een volgende poging lukt dan wel. Kort wachten en opnieuw proberen.
+const FAIL_RETRIES = 2;
+const FAIL_RETRY_MS = 150;
 
 // APDU "Get Data" (PC/SC part 3): UID van de kaart
 const GET_UID = [0xff, 0xca, 0x00, 0x00, 0x00];
@@ -26,7 +30,7 @@ function hex(buffer) {
 /*
  * Haalt de UID uit een antwoord (data + 2 statusbytes).
  * Geeft { uid } bij succes, { retryLe } als de lezer om een andere lengte vraagt (6C xx),
- * of { error } met de statusbytes.
+ * of { error, status } met de statusbytes.
  */
 function parseUidResponse(data) {
     if (!data || data.length < 2) {
@@ -38,7 +42,8 @@ function parseUidResponse(data) {
         return { retryLe: sw2 };
     }
     if (sw1 !== 0x90 || sw2 !== 0x00) {
-        return { error: `status bytes ${hex([sw1, sw2])}` };
+        const status = hex([sw1, sw2]);
+        return { error: `status bytes ${status}`, status };
     }
     const uid = hex(data.slice(0, -2));
     if (!uid) {
@@ -59,6 +64,7 @@ class NfcReader {
         this.warnTimer = null;
         this.retryTimer = null;
         this.retryDelay = RETRY_MIN_MS;
+        this.uidTimers = new Set();
     }
 
     start() {
@@ -208,6 +214,10 @@ class NfcReader {
             clearTimeout(this.retryTimer);
             this.retryTimer = null;
         }
+        for (const timer of this.uidTimers) {
+            clearTimeout(timer);
+        }
+        this.uidTimers.clear();
     }
 
     _readUid(reader) {
@@ -225,7 +235,11 @@ class NfcReader {
                 });
             };
 
-            const send = (apdu, retriesLeft) => {
+            const send = (apdu, retriesLeft, failRetriesLeft) => {
+                if (this.stopped) {
+                    disconnect();
+                    return;
+                }
                 reader.transmit(Buffer.from(apdu), 40, protocol, (err, data) => {
                     if (err) {
                         this.logger.error(`NFC: reading UID failed: ${err.message}`);
@@ -237,7 +251,18 @@ class NfcReader {
 
                     if (result.retryLe !== undefined && retriesLeft > 0) {
                         // Lezer vraagt een andere lengte (6C xx): opnieuw met Le = xx
-                        send(GET_UID.slice(0, 4).concat([result.retryLe]), retriesLeft - 1);
+                        send(GET_UID.slice(0, 4).concat([result.retryLe]), retriesLeft - 1, failRetriesLeft);
+                        return;
+                    }
+
+                    if (result.status === '6300' && failRetriesLeft > 0) {
+                        const attempt = FAIL_RETRIES - failRetriesLeft + 1;
+                        this.logger.info(`NFC: reading UID failed (63 00), retry ${attempt} of ${FAIL_RETRIES}`);
+                        const timer = setTimeout(() => {
+                            this.uidTimers.delete(timer);
+                            send(apdu, retriesLeft, failRetriesLeft - 1);
+                        }, FAIL_RETRY_MS);
+                        this.uidTimers.add(timer);
                         return;
                     }
 
@@ -256,7 +281,7 @@ class NfcReader {
                 });
             };
 
-            send(GET_UID, 1);
+            send(GET_UID, 1, FAIL_RETRIES);
         });
     }
 }
