@@ -108,7 +108,7 @@ $SUDO chown root:root "$STATE_FILE"
 $SUDO chmod 0644 "$STATE_FILE"
 
 echo "NFC Music dependencies installed"
-echo "If your reader is not detected, unplug and replug it (or reboot)."
+echo "If the reader was already plugged in, restart Volumio once (or unplug and replug the reader)."
 
 #required to end the plugin install
 echo "plugininstallend"
