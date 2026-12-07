@@ -49,6 +49,11 @@ journalctl -u volumio -f | grep -i nfc     # plugin log
 pcsc_scan                                  # (package pcsc-tools) is the reader seen by pcscd?
 ```
 
+Right after booting, Volumio can be busy for a minute or two (indexing, artwork). During that time a scan
+may fail with `reading UID failed: status bytes 6300`, or a tag is recognised but playback does not start.
+Scan again once the system has settled; a hot or throttled Raspberry Pi (`vcgencmd get_throttled`) makes
+this phase longer.
+
 ## Languages
 English (default) and Dutch. Translations live in `i18n/strings_<language>.json`; a new language only
 needs a copy of `strings_en.json` with translated values.
